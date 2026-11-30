@@ -58,8 +58,9 @@ def _commands(step, data, paper, tmp, include_conditionals=False):
     """(env, commands) for a step; a command is an argv list or a callable."""
     py = sys.executable
     if step == 'micropolis':
-        # The baselines and the conditionals first: analyze_paper.py draws them in the capability figure (the
-        # baselines' JSON beside the inputs, which it delivers with the data; the conditionals' summaries in the paper).
+        # The baselines and the conditionals first: analyze_paper.py draws the baselines in the capability figure (their
+        # JSON beside the inputs, which it delivers with the data), and the conditionals' summaries only when they are
+        # included in the main results. The conditionals' own figures, tables and macros are always written.
         # analyze_paper.py writes beside its CSVs, so it gets a disposable copy of the inputs.
         shutil.copytree(data/INPUTS/'micropolis', tmp/'inputs')
         env = _env(tmp, [ASSETS/'micropolis']); env['PAPER_REPO_PATH'] = str(paper)
@@ -68,7 +69,7 @@ def _commands(step, data, paper, tmp, include_conditionals=False):
         natcond = [py, str(ASSETS/'micropolis/scripts/micropolis_natcond.py'), '--natcond', str(data/MICROPOLIS_NATCOND)] + common
         intcond = [py, str(ASSETS/'micropolis/scripts/micropolis_intcond.py'), '--intcond', str(data/MICROPOLIS_INTCOND)] + common
         return env, [[py, str(ASSETS/'micropolis/scripts/micropolis_baselines.py'), '--datadir', str(tmp/'inputs'),
-                      '--out', str(tmp/'inputs'/'micropolis_baselines.json')]] + ([natcond, intcond] if include_conditionals else []) + cmds
+                      '--out', str(tmp/'inputs'/'micropolis_baselines.json')], natcond, intcond] + cmds
     if step == 'freeciv':
         src = data/FREECIV; results = src/'results'; A = ASSETS/'freeciv'
         env = _env(tmp); env.update(FBSIM_SOURCE_ROOT=str(src), FBSIM_RUN=FREECIV_RUN, FBSIM_PAPER_ROOT=str(paper))

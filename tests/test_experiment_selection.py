@@ -63,3 +63,12 @@ def test_extended_build_does_not_run_nine_cell_diagnostic(tmp_path):
         scripts = {Path(command[1]).name for command in commands}
         assert ("generalization.py" in scripts) is not enabled
         assert "external_benchmarks.py" in scripts
+
+
+def test_every_build_scores_the_conditionals(tmp_path):
+    (tmp_path / build.INPUTS / "micropolis").mkdir(parents=True)
+    for enabled in (False, True):
+        _, commands = build._commands("micropolis", tmp_path, tmp_path, tmp_path / str(enabled), enabled)
+        scripts = [Path(command[1]).name for command in commands]
+        assert scripts.index("micropolis_intcond.py") < scripts.index("analyze_paper.py")
+        assert "micropolis_natcond.py" in scripts
