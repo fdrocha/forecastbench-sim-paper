@@ -20,12 +20,9 @@ import numpy as np
 from scipy.stats import spearmanr
 from fbsim_benchmark.scoring.freeciv import TAU, bits, pinball, truth_quantiles
 from fbsim_paper.baselines import base_rates, change_quantiles
+from freeciv_templates import COLUMN, Reports, template
 
-PARAMS = ("k", "metric", "gov", "tech", "wonder", "kind", "f")
 LEVEL = {"NC1_value_at_T", "P5_techs_at_T", "P6_world_techs"}                      # the rest count events after turn 60
-COLUMN = {"cities_count": "Cities", "population": "Population", "scores": "Score", "territory_size": "Territory",
-          "treasury": "Treasury", "techs_known": "Techs"}
-RATIO_BIN = 0.5   # width of the log(x / turn-60 value) bins of the threshold questions
 TAIL, TOP = 0.05, 0.95
 
 ap = argparse.ArgumentParser()
@@ -38,33 +35,18 @@ a = ap.parse_args()
 load = lambda name: json.load(open(a.sets / name))
 
 
-def turn60(world):
-    """{civ id: {report column: value}} from the report's CURRENT STATE table."""
-    lines = open(a.reports / world / "turn_060_report.txt").read().splitlines()
-    i = lines.index("CURRENT STATE (TURN 60)") + 1
-    head = [h.strip() for h in lines[i].split("|")]
-    return {r[0]: dict(zip(head, r)) for r in ([c.strip() for c in x.split("|")] for x in lines[i + 2:]) if len(r) == len(head)}
-
-
-state = {}
-at60 = lambda c, column: float(state.setdefault(c["world"], turn60(c["world"]))[c["subj"].split()[0]][column])
-
-
-def threshold(c):
-    """A threshold question's x, as the log-scale bin of its ratio to the turn-60 value; x for military units."""
-    if not c["x"] or c["metric"] == "military_units_count": return c["x"]
-    return round(float(np.log(int(c["x"]) / at60(c, COLUMN[c["metric"]]))) / RATIO_BIN)
+reports = Reports(a.reports)
+tmpl = lambda c: template(c, reports)
 
 
 # ---- binary: base rates over the candidates; the asked questions are among them
 cand = list(csv.DictReader(open(a.candidates / "binary_candidates.csv")))
 for c in cand:
     c["q"] = float(c["q"]); c["T"] = int(c["T"])
-template = lambda c: (c["family"], threshold(c)) + tuple(c[p] for p in PARAMS)
 by_id = {c["id"]: c for c in cand}
 sets = {"bank_750.json": "mid", "tails_300.json": "tail", "mirrors_50.json": "mirror", "natcond_extra_turn1.json": "extra"}
 asked = [dict(by_id[it["id"]], set=s) for name, s in sets.items() for it in load(name)]
-KEYS = [lambda c: (c["T"], template(c)), template, lambda c: (c["T"], c["family"]), lambda c: c["family"]]
+KEYS = [lambda c: (c["T"], tmpl(c)), tmpl, lambda c: (c["T"], c["family"]), lambda c: c["family"]]
 band = lambda c: "tail" if c["q"] <= TAIL else "top" if c["q"] >= TOP else "mid"
 
 
@@ -138,7 +120,7 @@ for i, w, fam, metric, T, subj, ys in zip(C["id"], C["world"], C["family"], C["m
     if fam not in LEVEL:
         last = 0.0
     else:
-        s = state.setdefault(w, turn60(w))
+        s = reports[w]
         last = (sum(float(c[COLUMN["techs_known"]]) for c in s.values()) if fam == "P6_world_techs"
                 else float(s[subj.split()[0]][COLUMN[metric if fam == "NC1_value_at_T" else "techs_known"]]))
     key = fam + ("/" + metric if fam == "NC1_value_at_T" else "")

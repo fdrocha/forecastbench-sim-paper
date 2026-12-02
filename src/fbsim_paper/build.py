@@ -16,6 +16,7 @@ FREECIV_CANDIDATES = 'datasets/freeciv-candidates'
 FREECIV_FRACTIONS = 'datasets/freeciv-source-deliveries/freeciv-v3-daca5a15-v1/sets/draw_v1/selection_fractions_bank_tails_mirrors.json'
 MICROPOLIS_NATCOND = 'datasets/micropolis-natcond'
 MICROPOLIS_INTCOND = 'datasets/micropolis-intcond'
+FREECIV_INTCOND = 'datasets/freeciv-intcond'
 
 def _env(out, extra=()):
     """Environment for a step's scripts: the offline guard first on the path, no production data or engine."""
@@ -72,7 +73,15 @@ def _commands(step, data, paper, tmp, include_conditionals=False):
                       '--out', str(tmp/'inputs'/'micropolis_baselines.json')], natcond, intcond] + cmds
     if step == 'freeciv':
         src = data/FREECIV; results = src/'results'; A = ASSETS/'freeciv'
-        env = _env(tmp); env.update(FBSIM_SOURCE_ROOT=str(src), FBSIM_RUN=FREECIV_RUN, FBSIM_PAPER_ROOT=str(paper))
+        # micropolis on the path: freeciv_intcond.py shares the Micropolis conditionals' helpers
+        env = _env(tmp, [ASSETS/'micropolis']); env.update(FBSIM_SOURCE_ROOT=str(src), FBSIM_RUN=FREECIV_RUN, FBSIM_PAPER_ROOT=str(paper))
+        # The interventional conditionals, last and for the new-studies appendix only; skipped on older data folders.
+        intcond = [py, str(A/'freeciv_intcond.py'), '--intcond', str(data/FREECIV_INTCOND), '--datadir', str(data/INPUTS/'micropolis'),
+                   '--model-names', str(data/INPUTS/'model_names.csv'), '--paper-root', str(paper)]
+        if not (data/FREECIV_INTCOND).is_dir():
+            def skip_freeciv_intcond():
+                print(f'WARNING: no {FREECIV_INTCOND} in the data folder; the FreeCiv interventional conditionals are not scored.')
+            intcond = skip_freeciv_intcond
         # The baselines first, from the generator's candidates: the per-model table and the capability figure draw them.
         out = tmp/'freeciv_baselines.json'
         def deliver_freeciv_baselines():
@@ -91,7 +100,7 @@ def _commands(step, data, paper, tmp, include_conditionals=False):
             [py, str(A/'make_freeciv_figs.py'), '--paper-root', str(paper)],
             [py, str(A/'selection_weights.py'), '--sets', str(src/'sets/draw_v1'), '--fractions', str(data/FREECIV_FRACTIONS),
              '--out', str(paper/'data/freeciv/freeciv_selection_weights.csv')],
-            [py, str(A/'make_freeciv_macros.py'), '--paper-root', str(paper)]]
+            [py, str(A/'make_freeciv_macros.py'), '--paper-root', str(paper)], intcond]
     if step == 'starsim':
         analysis = analysis_root(data, tmp/'analysis')
         # The baselines first, from the audit's outputs: integrate_fixed_state.py draws them in its figure and table.

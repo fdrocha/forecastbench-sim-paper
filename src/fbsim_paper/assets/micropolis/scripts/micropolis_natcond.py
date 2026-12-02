@@ -249,8 +249,10 @@ def write_macros(paper, study, prefix, cells, summary, macros):
     (paper / f"data/micropolis_{study}_macros.tex").write_text("\n".join(text) + "\n")
 
 
-def write_figure(paper, study, scored, upd, shift_label, models, per, summary):
-    """Model move p2 - p1 against the true shift, per cell and per model-cell pair; and turn-2 excess against ECI."""
+def write_figure(paper, study, scored, upd, shift_label, models, per, summary, name=None):
+    """Model move p2 - p1 against the true shift, per cell and per model-cell pair; and turn-2 excess against ECI.
+    Written to figures/fig_<name>.pdf and fig_<name>_eci.pdf, name being micropolis_<study> by default."""
+    name = name or f"micropolis_{study}"
     import matplotlib.pyplot as plt
 
     with cp.style():
@@ -259,7 +261,7 @@ def write_figure(paper, study, scored, upd, shift_label, models, per, summary):
                       cp.rho_note(summary["rho"], summary["rho_ci_models"]), "Turn-2 excess Brier", "",
                       summary["baselines"]["independence"])
         (paper / "figures").mkdir(exist_ok=True)
-        cp.save(fig, paper / f"figures/fig_micropolis_{study}_eci.pdf")
+        cp.save(fig, paper / f"figures/fig_{name}_eci.pdf")
         plt.close(fig)
 
     ct, cm = upd["ct"], upd["cm"]
@@ -281,7 +283,7 @@ def write_figure(paper, study, scored, upd, shift_label, models, per, summary):
                 fontsize=6, color=cp.POINT_COLOR, va="top", ha="left")
         ax.spines[["top", "right"]].set_visible(False)
         (paper / "figures").mkdir(exist_ok=True)
-        cp.save(fig, paper / f"figures/fig_micropolis_{study}.pdf")
+        cp.save(fig, paper / f"figures/fig_{name}.pdf")
         plt.close(fig)
 
 
