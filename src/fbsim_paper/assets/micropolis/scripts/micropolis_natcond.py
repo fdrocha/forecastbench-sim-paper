@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """The Micropolis natural conditionals: figure, appendix table, macros and per-model scores.
 
-Reads the draw and the model answers (datasets/micropolis-natcond under the data root; the archive keeps it,
-unpublished, in private-data/), and from the gathered paper data the binary questions (for the independence
-baseline) and model_scores.csv (for ECI). Scores each model on the cells it answered at both turns, as FreeCiv's
+Reads the draw and the model answers (datasets/micropolis-natcond under the data root), and from the gathered paper
+data the binary questions (for the independence baseline) and model_scores.csv (for ECI). Scores each model on the cells it answered at both turns, as FreeCiv's
 score_v2.py does (fbsim_paper.natcond); a cell a model left unanswered is left out of that model's means, and every
 output reports the coverage. The helpers here are shared with micropolis_intcond.py.
 
 Writes into the manuscript checkout:
 
-- figures/fig_micropolis_natcond.pdf: model move p2 - p1 against the true shift P(A|B) - P(A), as FreeCiv's
-  fig_freeciv_natcond_update.pdf (the turn-2 excess Brier against ECI is a panel of fig_micropolis_capability.pdf);
+- figures/fig_micropolis_natcond.pdf: model move p2 - p1 against the true shift p(Y|X) - p(Y), as FreeCiv's
+  fig_freeciv_natcond_update.pdf;
+- figures/fig_micropolis_natcond_eci.pdf: turn-2 excess Brier against ECI, with independence (also a panel of
+  fig_micropolis_capability.pdf when the conditionals are included in the main results);
 - data/appendix_tables/micropolis_natcond_blocks.tex: per model, turn-2 excess Brier and gain by block;
 - data/micropolis_natcond_macros.tex: \\MPNC* macros for the prose;
 - data/micropolis/micropolis_natcond_scores.csv and micropolis_natcond_summary.json: the numbers behind them.
@@ -222,7 +223,7 @@ def write_tables(paper, study, cells, models, per, short, summary, blocks, label
 
 def core_macros(cells, models, scored, summary, rho_ci, after_cells=None):
     """The macros both studies share, in the order they are written; `after_cells` are study-specific."""
-    upd, base = summary["cells_update"], summary["baselines"]
+    upd, base, fb = summary["cells_update"], summary["baselines"], summary["forecastbench"]
     return dict(
         NCells=str(len(cells)), NModels=str(len(models)), NPairs=f"{len(scored):,}",
         CellsMin=str(summary["cells_per_model"][0]), CellsMax=str(summary["cells_per_model"][1]), **(after_cells or {}),
@@ -235,7 +236,8 @@ def core_macros(cells, models, scored, summary, rho_ci, after_cells=None):
         CellR=num(upd["pearson"], 2), CellSlope=num(upd["ols_slope"], 2),
         MeanAbsMove=num(upd["mean_abs_move"], 2), MeanAbsShift=num(upd["mean_abs_target"], 2),
         MoveShiftRatio=num(upd["mean_abs_move"] / upd["mean_abs_target"], 1),
-        NUnanswered=str(len(models) * len(cells) - len(scored)))
+        NUnanswered=str(len(models) * len(cells) - len(scored)),
+        FBN=str(fb["n"]), FBRho=num(fb["rho"], 2), FBRhoLo=num(fb["ci_models"][0], 2), FBRhoHi=num(fb["ci_models"][1], 2))
 
 
 def write_macros(paper, study, prefix, cells, summary, macros):
@@ -247,9 +249,20 @@ def write_macros(paper, study, prefix, cells, summary, macros):
     (paper / f"data/micropolis_{study}_macros.tex").write_text("\n".join(text) + "\n")
 
 
-def write_figure(paper, study, scored, upd, shift_label):
-    """Model move p2 - p1 against the true shift, per cell and per model-cell pair (the ECI scatter is in Figure 2)."""
+def write_figure(paper, study, scored, upd, shift_label, models, per, summary, name=None):
+    """Model move p2 - p1 against the true shift, per cell and per model-cell pair; and turn-2 excess against ECI.
+    Written to figures/fig_<name>.pdf and fig_<name>_eci.pdf, name being micropolis_<study> by default."""
+    name = name or f"micropolis_{study}"
     import matplotlib.pyplot as plt
+
+    with cp.style():
+        fig, ax = plt.subplots(figsize=(2.9, 2.5), layout="constrained")
+        cp.draw_panel(ax, [per[m]["eci"] for m in models], [per[m]["excess_t2"] for m in models],
+                      cp.rho_note(summary["rho"], summary["rho_ci_models"]), "Turn-2 excess Brier", "",
+                      summary["baselines"]["independence"])
+        (paper / "figures").mkdir(exist_ok=True)
+        cp.save(fig, paper / f"figures/fig_{name}_eci.pdf")
+        plt.close(fig)
 
     ct, cm = upd["ct"], upd["cm"]
     with cp.style():
@@ -264,13 +277,13 @@ def write_figure(paper, study, scored, upd, shift_label):
         ax.scatter(ct, cm, s=5, color=cp.POINT_COLOR, linewidths=0, zorder=3)
         ax.set_xlim(-lim, lim)
         ax.set_ylim(-lim, lim)
-        ax.set_xlabel(f"True shift ${shift_label} - P(A)$")
+        ax.set_xlabel(f"True shift ${shift_label} - p(Y)$")
         ax.set_ylabel("Move $p_2 - p_1$")
         ax.text(0.03, 0.955, f"cells: $r = {upd['r']:.2f}$, slope ${upd['slope']:.2f}$", transform=ax.transAxes,
                 fontsize=6, color=cp.POINT_COLOR, va="top", ha="left")
         ax.spines[["top", "right"]].set_visible(False)
         (paper / "figures").mkdir(exist_ok=True)
-        cp.save(fig, paper / f"figures/fig_micropolis_{study}.pdf")
+        cp.save(fig, paper / f"figures/fig_{name}.pdf")
         plt.close(fig)
 
 
@@ -325,7 +338,7 @@ def main():
         macros[f"BelowIndep{name}"] = str(sum(e < ind for e in excess))
     write_macros(paper, "natcond", "MPNC", cells, summary, macros)
 
-    write_figure(paper, "natcond", scored, upd, "P(A \\mid B)")
+    write_figure(paper, "natcond", scored, upd, "p(Y \\mid X)", models, per, summary)
     report("natcond", models, scored, summary, rho_ci)
 
 

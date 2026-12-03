@@ -63,3 +63,21 @@ def test_extended_build_does_not_run_nine_cell_diagnostic(tmp_path):
         scripts = {Path(command[1]).name for command in commands}
         assert ("generalization.py" in scripts) is not enabled
         assert "external_benchmarks.py" in scripts
+
+
+def test_every_build_scores_the_conditionals(tmp_path):
+    (tmp_path / build.INPUTS / "micropolis").mkdir(parents=True)
+    for enabled in (False, True):
+        _, commands = build._commands("micropolis", tmp_path, tmp_path, tmp_path / str(enabled), enabled)
+        scripts = [Path(command[1]).name for command in commands]
+        assert scripts.index("micropolis_intcond.py") < scripts.index("analyze_paper.py")
+        assert "micropolis_natcond.py" in scripts
+
+
+def test_every_build_scores_the_freeciv_interventional_conditionals(tmp_path):
+    _, commands = build._commands("freeciv", tmp_path, tmp_path, tmp_path)
+    assert commands[-1].__name__ == "skip_freeciv_intcond"  # an older data folder, without the study
+    (tmp_path / build.FREECIV_INTCOND).mkdir(parents=True)
+    for enabled in (False, True):
+        _, commands = build._commands("freeciv", tmp_path, tmp_path, tmp_path, enabled)
+        assert Path(commands[-1][1]).name == "freeciv_intcond.py"
