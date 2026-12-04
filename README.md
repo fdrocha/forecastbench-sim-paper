@@ -101,8 +101,9 @@ Every model response behind the paper's results is in the data folder, except:
 - **Micropolis natural conditionals:** DeepSeek V4 Flash returned empty replies to three turn-2 prompts.
 - **FreeCiv:** some replies are empty because the model ran to its output limit (Kimi K2 26 and DeepSeek V4 Flash
   26 to 27 in run 1, and 10 in DeepSeek V4 Flash's rerun).
-- **FreeCiv interventional conditionals:** Gemini 2.5 Flash and Kimi K2 have no answers (delisted from OpenRouter
-  during the run); their failed calls are kept.
+- **FreeCiv interventional conditionals:** 20 of the paper's 24 models answered. Qwen3 235B and o4-mini were not
+  asked (delisted in October 2026, before the run); Gemini 2.5 Flash and Kimi K2 have no answers (delisted from
+  OpenRouter during the run), and their failed calls are kept.
 - **Starsim:** 139 of the 5,184 planned calls failed without a reply (Kimi K2 has 182 of 216, DeepSeek V4 Flash 111).
 
 ## Releasing a paper version
