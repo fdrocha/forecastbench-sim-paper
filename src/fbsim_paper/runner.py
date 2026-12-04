@@ -18,6 +18,9 @@ def main():
     q = s.add_parser('check-data', help='Check the data folder against its SHA256SUMS.txt and the scorers against the pin')
     q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
     q.add_argument('--write', action='store_true', help='Rewrite SHA256SUMS.txt from the current files instead')
+    q = s.add_parser('package-data', help='Check the data folder, then zip it for publication (it unpacks to data/)')
+    q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
+    q.add_argument('--out', type=Path, help='The zip to write (default: fbsim-paper-data-<YYYYMMDD>.zip beside the data folder); never overwritten')
     q = s.add_parser('build', help='Regenerate the manuscript checkout\'s generated files in place')
     q.add_argument('steps', nargs='*', help='Any of micropolis, freeciv, starsim, combined, case-study (default: all, in that order)')
     q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
@@ -31,13 +34,6 @@ def main():
     q.add_argument('--measles-roster', type=Path, help='JSON mapping model IDs to ECI scores')
     q.add_argument('--output', type=Path, required=True)
     q.add_argument('--parser-audit', action='store_true', help='Also re-parse the raw FreeCiv and measles replies')
-    q = s.add_parser('supplement', help='Write the anonymized reviewer supplement (folder and zip) next to the data archive')
-    q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
-    q.add_argument('--paper-root', type=Path, default=os.environ.get('FBSIM_PAPER_ROOT'))
-    q.add_argument('--anonymization', type=Path, help='Folder with replacements.csv and blocklist.txt (default: private-data/datasets/supplement-anonymization beside the data folder)')
-    q.add_argument('--out', type=Path, help='New output folder (default: fbsim-supplementary-<manuscript commit> beside the archive)')
-    q.add_argument('--allow-dirty', action='store_true', help='Run even if the manuscript has uncommitted changes under data/ or figures/')
-    q.add_argument('--max-mb', type=float, default=95, help='Fail if the zip is larger (default 95)')
     q = s.add_parser('compare', help='Compare a rebuilt paper folder with the expected one (data/ and figures/)')
     q.add_argument('--strict-figures', action='store_true', help='Also fail on image encoding or rendering differences (except PDF metadata)')
     q.add_argument('expected', type=Path); q.add_argument('rebuilt', type=Path)
@@ -66,8 +62,12 @@ def main():
 
     if a.data_root is None: p.error('Pass --data-root DIR or set FBSIM_DATA_ROOT (in the shell or .env); no default path is assumed.')
     data = Path(a.data_root).expanduser().resolve()
+    from . import datacheck
+    if a.command == 'package-data':
+        try: result = datacheck.package(data, a.out)
+        except ValueError as e: p.error(str(e))
+        print(json.dumps(result, indent=2)); return
     if a.command == 'check-data':
-        from . import datacheck
         if a.write:
             print(json.dumps(dict(written=str(data/datacheck.SUMS), files=datacheck.write(data)), indent=2)); return
         try: result = datacheck.check(data)
@@ -79,14 +79,6 @@ def main():
         return
     if a.paper_root is None: p.error('Pass --paper-root DIR or set FBSIM_PAPER_ROOT (in the shell or .env).')
     paper = Path(a.paper_root).expanduser().resolve()
-    if a.command == 'supplement':
-        from .supplement import run
-        anon = a.anonymization or data.parent/'private-data/datasets/supplement-anonymization'
-        try: result = run(data, paper, anon, a.out, a.allow_dirty, a.max_mb)
-        except ValueError as e: p.error(str(e))
-        print(json.dumps(result, indent=2))
-        if result['status'] != 'PASS': sys.exit(result['status'])
-        return
     if a.command == 'build':
         from .build import run
         try: run(a.steps, data, paper, a.allow_dirty, a.include_micropolis_conditionals)

@@ -72,23 +72,25 @@ networking disabled; input paths not given default to the data folder's copies u
 `--parser-audit` also re-parses the raw FreeCiv and measles replies and checks them against the saved forecasts.
 `build case-study` delivers only the chart's CSV and PDF to the manuscript. See [inputs, commands and limitations](docs/CALIBRATION_CASE_STUDY.md).
 
-## Supplement for reviewers
+## Checking a rebuild
 
-`fbsim-paper supplement` writes the anonymized data supplement for OpenReview, as a folder and a zip named after the manuscript commit, beside the data archive (`--out` to choose; it never overwrites). It holds every data-folder input that `build` reads (without the model replies), the further items Appendix F describes, and a snapshot of the manuscript's generated `data/` and `figures/` (no LaTeX source). It applies the replacements in the anonymization folder (`--anonymization`; by default `private-data/datasets/supplement-anonymization` beside the data folder, which is not published), fails if a blocklisted string remains or the zip exceeds 95 MB (`--max-mb`), and refuses a manuscript with uncommitted generated files (`--allow-dirty`). Build the manuscript and commit its output first, so the snapshot matches a rebuild.
-
-Reviewers rebuild into a copy of the snapshot and check it with `fbsim-paper compare paper paper-rebuilt` (JSON by value to 1e-12, ignoring `generated` dates; PDFs without embedded metadata; data tables byte for byte; changed graphics listed for visual review under `figure_review`). A PASS can include graphics requiring inspection (use `--strict-figures` to fail on rendering or encoding changes). The anonymized code mirror rewrites the benchmark's GitHub URL, so they install it from the downloaded anonymized benchmark repository: `FBSIM_BENCHMARK_DIR=<its folder> ./install.sh`.
+`fbsim-paper compare paper paper-rebuilt` checks a rebuild's `data/` and `figures/` against the expected ones (JSON by value to 1e-12, ignoring `generated` dates; PDFs without embedded metadata; data tables byte for byte; changed graphics listed for visual review under `figure_review`). A PASS can include graphics requiring inspection (use `--strict-figures` to fail on rendering or encoding changes).
 
 ## Data
 
-The data folder holds everything the commands read, everything in the reviewer supplement, and every model
-response behind the paper's results. It is released under CC BY 4.0 (its `LICENSE`); its `README.md` describes each dataset and the notice for
+The data folder holds everything the commands read and every model response behind the paper's results. It is released under CC BY 4.0 (its `LICENSE`); its `README.md` describes each dataset and the notice for
 model responses, and its `licenses/` holds the simulators' and data sources' licenses.
 `SHA256SUMS.txt` at its top lists every other file:
 
 ```sh
 fbsim-paper check-data           # missing, changed and added files, and scorers that differ from the pin; exits nonzero on any
 fbsim-paper check-data --write   # rewrite SHA256SUMS.txt after a deliberate change to the data
+fbsim-paper package-data         # check it, then zip it for publication; the zip unpacks to data/
 ```
+
+`package-data` writes `fbsim-paper-data-<YYYYMMDD>.zip` beside the data folder (`--out` to choose; it never
+overwrites), holding `SHA256SUMS.txt` and the files it lists, reads the zip back against the sums, and prints its
+size, SHA-256 and MD5. The same data always give the same zip.
 
 The commands read cached inputs only: they do not rerun simulators, call models or download anything. To regenerate
 the inputs from scratch, see [production/](production/README.md).
@@ -101,8 +103,9 @@ Every model response behind the paper's results is in the data folder, except:
 - **Micropolis natural conditionals:** DeepSeek V4 Flash returned empty replies to three turn-2 prompts.
 - **FreeCiv:** some replies are empty because the model ran to its output limit (Kimi K2 26 and DeepSeek V4 Flash
   26 to 27 in run 1, and 10 in DeepSeek V4 Flash's rerun).
-- **FreeCiv interventional conditionals:** Gemini 2.5 Flash and Kimi K2 have no answers (delisted from OpenRouter
-  during the run); their failed calls are kept.
+- **FreeCiv interventional conditionals:** 20 of the paper's 24 models answered. Qwen3 235B and o4-mini were not
+  asked (delisted in October 2026, before the run); Gemini 2.5 Flash and Kimi K2 have no answers (delisted from
+  OpenRouter during the run), and their failed calls are kept.
 - **Starsim:** 139 of the 5,184 planned calls failed without a reply (Kimi K2 has 182 of 216, DeepSeek V4 Flash 111).
 
 ## Releasing a paper version
@@ -110,7 +113,8 @@ Every model response behind the paper's results is in the data folder, except:
 1. Run `fbsim-paper build` until it leaves nothing to commit, then commit and push the manuscript.
 2. Bring the data folder up to date (its `README.md` too), run `fbsim-paper check-data --write`, and check that a
    build from it into a clean manuscript checkout passes `fbsim-paper compare` against the committed manuscript.
-3. Tag this repository and publish the data folder; from then on that published copy is the version's data.
+3. Tag this repository and publish the data folder, zipped by `fbsim-paper package-data`; from then on that
+   published copy is the version's data.
 
 See [boundaries and limitations](docs/BOUNDARIES.md) and [attribution](docs/ATTRIBUTION.md).
 

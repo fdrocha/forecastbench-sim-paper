@@ -44,6 +44,19 @@
       "production": false
     },
     {
+      "id": "package-data",
+      "command": "fbsim-paper package-data --data-root \"$FBSIM_DATA_ROOT\" [--out ZIP]",
+      "inputs": "the data folder and its SHA256SUMS.txt",
+      "outputs": "a zip of the data folder that unpacks to data/ (default fbsim-paper-data-<YYYYMMDD>.zip beside it); stdout JSON with its size, SHA-256 and MD5",
+      "schema_version": "1",
+      "access": "public code; the data folder required",
+      "runtime": "a few minutes; scales with input bytes",
+      "cost_usd": 0,
+      "network": false,
+      "side_effects": "creates the zip only; never overwrites; refused if the data folder does not match SHA256SUMS.txt",
+      "production": false
+    },
+    {
       "id": "build",
       "command": "fbsim-paper build [micropolis] [freeciv] [starsim] [combined] [case-study]",
       "inputs": "$FBSIM_DATA_ROOT (datasets/paper-inputs and the world folders), this checkout's scripts",
@@ -66,17 +79,6 @@
       "production": false,
       "cost_usd": 0,
       "side_effects": "Creates a new output directory only; no data or manuscript changes"
-    },
-    {
-      "id": "supplement",
-      "command": "fbsim-paper supplement [--anonymization DIR] [--out NEW_DIR]",
-      "inputs": "$FBSIM_DATA_ROOT, the anonymization folder (default private-data/datasets/supplement-anonymization beside it) and the committed manuscript checkout ($FBSIM_PAPER_ROOT)",
-      "outputs": "anonymized reviewer supplement folder and zip beside the archive",
-      "access": "private anonymization rules; output is for OpenReview upload by the authors",
-      "network": false,
-      "production": false,
-      "cost_usd": 0,
-      "side_effects": "Creates a new folder and zip only; never overwrites"
     },
     {
       "id": "compare",

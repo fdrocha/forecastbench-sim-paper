@@ -1,8 +1,5 @@
-"""Synthetic checks of the reviewer supplement's comparison and anonymization; no private inputs."""
-import gzip, json
-import pytest
+"""Synthetic checks of `compare`; no private inputs."""
 from fbsim_paper.compare import run as compare
-from fbsim_paper.supplement import Anonymizer
 
 
 def _paper(root, files):
@@ -25,19 +22,6 @@ def test_compare_reports_real_differences(tmp_path):
     a = _paper(tmp_path/'a', {'data/x.json': b'{"v": 0.5}', 'data/t.tex': b'1', 'data/only.csv': b''})
     b = _paper(tmp_path/'b', {'data/x.json': b'{"v": 0.6}', 'data/t.tex': b'2'})
     assert compare(a, b)['differences'] == ['missing: data/only.csv', 'differs: data/t.tex', 'differs: data/x.json']
-
-
-def test_anonymizer_replaces_text_and_gz_and_flags_leaks(tmp_path):
-    d = tmp_path/'anonymization'; d.mkdir()
-    (d/'replacements.csv').write_text('original,replacement,source\n/Users/alice/,/Users/user/,test\nAlice-style,X-style,test\n')
-    (d/'blocklist.txt').write_text('# test\n\\bAlice\\b\n/Users/(?!user/)[A-Za-z]\n')
-    a = Anonymizer(d)
-    assert a.file('r.md', b'cd /Users/alice/x; Alice-style') == b'cd /Users/user/x; X-style'
-    assert gzip.decompress(a.file('r.jsonl.gz', gzip.compress(b'/Users/alice/y'))) == b'/Users/user/y'
-    assert a.file('b.png', b'\x89PNG Alice') == b'\x89PNG Alice'
-    assert a.edited == {'r.md': 2, 'r.jsonl.gz': 1}
-    assert [s for _, s in a.leaks('n.txt', b'by Alice at /Users/bob/')] == ['Alice', '/Users/b']
-    assert a.leaks('ok.txt', b'/Users/user/z') == []
 
 
 def test_changed_graphic_requires_visual_review_and_corrupt_graphic_fails(tmp_path):
