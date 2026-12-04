@@ -18,6 +18,9 @@ def main():
     q = s.add_parser('check-data', help='Check the data folder against its SHA256SUMS.txt and the scorers against the pin')
     q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
     q.add_argument('--write', action='store_true', help='Rewrite SHA256SUMS.txt from the current files instead')
+    q = s.add_parser('package-data', help='Check the data folder, then zip it for publication (it unpacks to data/)')
+    q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
+    q.add_argument('--out', type=Path, help='The zip to write (default: fbsim-paper-data-<YYYYMMDD>.zip beside the data folder); never overwritten')
     q = s.add_parser('build', help='Regenerate the manuscript checkout\'s generated files in place')
     q.add_argument('steps', nargs='*', help='Any of micropolis, freeciv, starsim, combined, case-study (default: all, in that order)')
     q.add_argument('--data-root', type=Path, default=os.environ.get('FBSIM_DATA_ROOT'), help=data_help)
@@ -66,8 +69,12 @@ def main():
 
     if a.data_root is None: p.error('Pass --data-root DIR or set FBSIM_DATA_ROOT (in the shell or .env); no default path is assumed.')
     data = Path(a.data_root).expanduser().resolve()
+    from . import datacheck
+    if a.command == 'package-data':
+        try: result = datacheck.package(data, a.out)
+        except ValueError as e: p.error(str(e))
+        print(json.dumps(result, indent=2)); return
     if a.command == 'check-data':
-        from . import datacheck
         if a.write:
             print(json.dumps(dict(written=str(data/datacheck.SUMS), files=datacheck.write(data)), indent=2)); return
         try: result = datacheck.check(data)

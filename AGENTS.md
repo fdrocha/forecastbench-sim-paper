@@ -6,4 +6,5 @@ Data archive (`~/fri/all-data`): `data/` is what we publish with the paper, `pri
 - Every `fbsim-paper` command takes the `data/` folder as `--data-root` (or `FBSIM_DATA_ROOT`), so it runs the same on the published data.
 - `data/` holds everything the commands read, everything in the reviewer supplement and every model response behind the paper's results. Change it only when asked, report every deletion, and move what should not be published to `private-data/` rather than deleting it.
 - `data/SHA256SUMS.txt` covers every file in `data/`. `fbsim-paper check-data` checks it and the scorer pin; after a deliberate change to `data/`, rewrite it with `fbsim-paper check-data --write`.
+- The published zip of `data/` is made only with `fbsim-paper package-data`.
 - The reviewer supplement is made only with `fbsim-paper supplement`, which anonymizes it with the rules in `private-data/datasets/supplement-anonymization`.

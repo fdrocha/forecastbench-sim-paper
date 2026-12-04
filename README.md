@@ -88,7 +88,12 @@ model responses, and its `licenses/` holds the simulators' and data sources' lic
 ```sh
 fbsim-paper check-data           # missing, changed and added files, and scorers that differ from the pin; exits nonzero on any
 fbsim-paper check-data --write   # rewrite SHA256SUMS.txt after a deliberate change to the data
+fbsim-paper package-data         # check it, then zip it for publication; the zip unpacks to data/
 ```
+
+`package-data` writes `fbsim-paper-data-<YYYYMMDD>.zip` beside the data folder (`--out` to choose; it never
+overwrites), holding `SHA256SUMS.txt` and the files it lists, reads the zip back against the sums, and prints its
+size, SHA-256 and MD5. The same data always give the same zip.
 
 The commands read cached inputs only: they do not rerun simulators, call models or download anything. To regenerate
 the inputs from scratch, see [production/](production/README.md).
@@ -111,7 +116,8 @@ Every model response behind the paper's results is in the data folder, except:
 1. Run `fbsim-paper build` until it leaves nothing to commit, then commit and push the manuscript.
 2. Bring the data folder up to date (its `README.md` too), run `fbsim-paper check-data --write`, and check that a
    build from it into a clean manuscript checkout passes `fbsim-paper compare` against the committed manuscript.
-3. Tag this repository and publish the data folder; from then on that published copy is the version's data.
+3. Tag this repository and publish the data folder, zipped by `fbsim-paper package-data`; from then on that
+   published copy is the version's data.
 
 See [boundaries and limitations](docs/BOUNDARIES.md) and [attribution](docs/ATTRIBUTION.md).
 
