@@ -72,16 +72,13 @@ networking disabled; input paths not given default to the data folder's copies u
 `--parser-audit` also re-parses the raw FreeCiv and measles replies and checks them against the saved forecasts.
 `build case-study` delivers only the chart's CSV and PDF to the manuscript. See [inputs, commands and limitations](docs/CALIBRATION_CASE_STUDY.md).
 
-## Supplement for reviewers
+## Checking a rebuild
 
-`fbsim-paper supplement` writes the anonymized data supplement for OpenReview, as a folder and a zip named after the manuscript commit, beside the data archive (`--out` to choose; it never overwrites). It holds every data-folder input that `build` reads (without the model replies), the further items Appendix F describes, and a snapshot of the manuscript's generated `data/` and `figures/` (no LaTeX source). It applies the replacements in the anonymization folder (`--anonymization`; by default `private-data/datasets/supplement-anonymization` beside the data folder, which is not published), fails if a blocklisted string remains or the zip exceeds 95 MB (`--max-mb`), and refuses a manuscript with uncommitted generated files (`--allow-dirty`). Build the manuscript and commit its output first, so the snapshot matches a rebuild.
-
-Reviewers rebuild into a copy of the snapshot and check it with `fbsim-paper compare paper paper-rebuilt` (JSON by value to 1e-12, ignoring `generated` dates; PDFs without embedded metadata; data tables byte for byte; changed graphics listed for visual review under `figure_review`). A PASS can include graphics requiring inspection (use `--strict-figures` to fail on rendering or encoding changes). The anonymized code mirror rewrites the benchmark's GitHub URL, so they install it from the downloaded anonymized benchmark repository: `FBSIM_BENCHMARK_DIR=<its folder> ./install.sh`.
+`fbsim-paper compare paper paper-rebuilt` checks a rebuild's `data/` and `figures/` against the expected ones (JSON by value to 1e-12, ignoring `generated` dates; PDFs without embedded metadata; data tables byte for byte; changed graphics listed for visual review under `figure_review`). A PASS can include graphics requiring inspection (use `--strict-figures` to fail on rendering or encoding changes).
 
 ## Data
 
-The data folder holds everything the commands read, everything in the reviewer supplement, and every model
-response behind the paper's results. It is released under CC BY 4.0 (its `LICENSE`); its `README.md` describes each dataset and the notice for
+The data folder holds everything the commands read and every model response behind the paper's results. It is released under CC BY 4.0 (its `LICENSE`); its `README.md` describes each dataset and the notice for
 model responses, and its `licenses/` holds the simulators' and data sources' licenses.
 `SHA256SUMS.txt` at its top lists every other file:
 

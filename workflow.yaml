@@ -81,17 +81,6 @@
       "side_effects": "Creates a new output directory only; no data or manuscript changes"
     },
     {
-      "id": "supplement",
-      "command": "fbsim-paper supplement [--anonymization DIR] [--out NEW_DIR]",
-      "inputs": "$FBSIM_DATA_ROOT, the anonymization folder (default private-data/datasets/supplement-anonymization beside it) and the committed manuscript checkout ($FBSIM_PAPER_ROOT)",
-      "outputs": "anonymized reviewer supplement folder and zip beside the archive",
-      "access": "private anonymization rules; output is for OpenReview upload by the authors",
-      "network": false,
-      "production": false,
-      "cost_usd": 0,
-      "side_effects": "Creates a new folder and zip only; never overwrites"
-    },
-    {
       "id": "compare",
       "command": "fbsim-paper compare EXPECTED_PAPER REBUILT_PAPER",
       "inputs": "two paper folders (data/ and figures/)",
