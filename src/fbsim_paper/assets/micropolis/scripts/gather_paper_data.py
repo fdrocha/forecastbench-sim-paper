@@ -68,12 +68,15 @@ Usage:
 
 import argparse
 import gzip
+import io
+import json
 import shutil
 import sys
 import tarfile
 from pathlib import Path
 
 import micropolis_world.module_globals as g
+from micropolis_world import legacy_ids
 from micropolis_world import usage_report as ur
 from micropolis_world.binary_eval import PATHS as BINARY_PATHS
 from micropolis_world.binary_eval import (
@@ -961,11 +964,21 @@ def knowledge_rows(cfg: Config) -> tuple[list[dict], list[dict]]:
     return answers, runs
 
 
+def paper_ids_line(line: bytes) -> bytes:
+    """A ground-truth line as stored, or rewritten as write_lines would if it has new binary ids."""
+    if not line.strip():
+        return line
+    d = json.loads(line)
+    old = legacy_ids.record(d)
+    return line if old == d else (json.dumps(old) + "\n").encode()
+
+
 def write_replays_archive(cfg: Config, path: Path) -> Path:
     """Archive the ground-truth file of each of the config's snapshots.
 
     Members are sorted and their metadata fixed, so the same files always
-    give the same bytes and a rerun leaves no diff in the article.
+    give the same bytes and a rerun leaves no diff in the article. Lines in
+    forecastbench-sim's new binary ids are written in the paper's.
     """
     scenarios = get_base_scenarios(
         seed=cfg.get_seed(None),
@@ -992,8 +1005,9 @@ def write_replays_archive(cfg: Config, path: Path) -> Path:
             info.mtime, info.mode = 0, 0o644
             info.uid = info.gid = 0
             info.uname = info.gname = ""
-            with f.open("rb") as fh:
-                tar.addfile(info, fh)
+            data = b"".join(map(paper_ids_line, f.read_bytes().splitlines(keepends=True)))
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
     return path
 
 

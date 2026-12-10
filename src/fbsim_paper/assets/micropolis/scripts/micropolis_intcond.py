@@ -26,7 +26,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from micropolis_natcond import (baselines, capability, cell_update, core_macros, forecastbench, load, num, parse_args,
-                                per_model, read_jsonl, report, summarize, write_figure, write_macros, write_tables)
+                                per_model, read_micropolis, report, summarize, write_figure, write_macros, write_tables)
 
 BLOCKS = ["null", "same-family", "damage", "infrastructure"]
 NAMES = dict(zip(BLOCKS, ["Null", "Same", "Damage", "Infra"]))  # macro suffixes
@@ -43,7 +43,7 @@ def as_natcond(c):
 
 def main():
     args = parse_args(__doc__, "intcond")
-    cells = [as_natcond(c) for c in read_jsonl(args.intcond / "intcond_400_seed42.jsonl")]
+    cells = [as_natcond(c) for c in read_micropolis(args.intcond / "intcond_400_seed42.jsonl")]
     models, eci, short, scored, by_model = load(args.intcond / "results.jsonl.gz", args.datadir, args.model_names,
                                                 cells, last=True)
     base, _, true_p, blocks = baselines(cells, args.datadir, BLOCKS)

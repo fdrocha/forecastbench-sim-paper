@@ -37,6 +37,7 @@ from fbsim_paper.natcond import answers, independence, score
 sys.path.insert(0, str(Path(__file__).parent))
 from analyze_continuous import bootstrap_rho_ci
 from gather_paper_data import BINARY_CSV_NAME
+from micropolis_world import legacy_ids
 
 BLOCKS = ["irrelevant", "mechanical", "inferential"]
 BIG_SHIFT = 0.05  # |true shift| at or above which the direction of the update is checked, as FreeCiv
@@ -46,6 +47,11 @@ def read_jsonl(path):
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt") as f:
         return [json.loads(line) for line in f]
+
+
+def read_micropolis(path):
+    """read_jsonl, with binary question ids in the paper's names."""
+    return [legacy_ids.record(r) for r in read_jsonl(path)]
 
 
 def binary_items(datadir):
@@ -96,7 +102,7 @@ def parse_args(doc, study):
 
 def load(results, datadir, model_names, cells, last=False):
     """Models (best ECI first), ECI, short names, the scored records and those records by model."""
-    rows = read_jsonl(results)
+    rows = read_micropolis(results)
     for r in rows:  # the registry's ":loeff" suffix is not part of the model id
         r["model"] = r["model"].split(":")[0]
     eci, short = eci_by_slug(datadir), short_names(model_names)
@@ -297,7 +303,7 @@ def report(study, models, scored, summary, rho_ci):
 
 def main():
     args = parse_args(__doc__, "natcond")
-    cells = read_jsonl(args.natcond / "natcond_400_seed42.jsonl")
+    cells = read_micropolis(args.natcond / "natcond_400_seed42.jsonl")
     models, eci, short, scored, by_model = load(args.natcond / "results.jsonl.gz", args.datadir, args.model_names, cells)
     base, indep, _, blocks = baselines(cells, args.datadir, BLOCKS)
     per = {m: per_model(by_model[m], eci[m], BLOCKS) for m in models}

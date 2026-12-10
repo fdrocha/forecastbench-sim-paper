@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
+from . import legacy_ids
 from . import module_globals as g
 from .binary_questions import (
     QUESTION_IDS,
@@ -370,7 +371,7 @@ def write_lines(path: Path, lines: list[dict]) -> None:
 
 
 def load_lines(path: Path) -> list[dict]:
-    return _load_jsonl(path)
+    return [legacy_ids.record(line) for line in _load_jsonl(path)]
 
 
 class Truth(NamedTuple):
